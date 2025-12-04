@@ -1,18 +1,16 @@
-/* abilities.js — V3.0 (NERFED CHARGE COSTS) */
+/* abilities.js — V3.1 (IONA VISUAL FIX) */
 (function () {
   const GS = window.GameState || window.gameState;
   const UI = window.UI;
   const delay = (ms) => new Promise(res => setTimeout(res, ms)); 
 
   // --- CONFIGURABLE COSTS ---
-  // Increased to prevent spamming in early levels
   const COSTS = {
-      aelia: 20, // Was 10
-      nocta: 25, // Was 12
-      vyra:  30, // Was 15
-      iona:  35  // Was 15
+      aelia: 20, 
+      nocta: 25, 
+      vyra:  30, 
+      iona:  35  
   };
-  // Expose for UI/Board to see
   window.ABILITY_COSTS = COSTS;
 
   function updateStatsSync() {
@@ -56,6 +54,8 @@
 
   async function clearAndFill(cellsToClear) {
       if (!cellsToClear.length) return;
+      
+      // 1. Visual Clear Animation
       cellsToClear.forEach(({ r, c }) => {
         const el = document.getElementById(`cell-${r}-${c}`);
         if (el && el.firstChild) {
@@ -64,8 +64,22 @@
         }
       });
       await delay(150);
+
+      // 2. Data Clear
       cellsToClear.forEach(({ r, c }) => GS.board[r][c] = null);
-      if (window.Board && window.Board.processBoardUntilStable) await window.Board.processBoardUntilStable();
+      
+      // 3. FORCE REFILL IMMEDIATELY (Fixes "Grey Tile" bug)
+      // We manually call the refill logic here to ensure visual continuity
+      if (window.Board && window.Board.forceFill) {
+          window.Board.forceFill(); // Fills nulls with new glyphs
+          if (window.UI && UI.renderBoard) UI.renderBoard(); // Shows them
+          await delay(100); // Brief pause for impact
+      }
+
+      // 4. Check for Cascades
+      if (window.Board && window.Board.processBoardUntilStable) {
+          await window.Board.processBoardUntilStable();
+      }
   }
 
   async function activateAelia() {
