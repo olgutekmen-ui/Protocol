@@ -1,4 +1,4 @@
-/* engine.js — V2.1 (QUEST HOOKS) */
+/* engine.js — FINAL GOLD MASTER (V1.12) */
 (function () {
   const GS = window.GameState || window.gameState || (window.gameState = {});
   const delay = window.delay || (ms => new Promise(res => setTimeout(res, ms)));
@@ -12,10 +12,7 @@
           if (GS.isProcessing || GS.victoryTriggered) return;
           GS.timeLeft--;
           if (window.UI && UI.updateStats) UI.updateStats();
-          if (GS.timeLeft <= 0) {
-              clearInterval(timerInterval);
-              handleDefeat('time');
-          }
+          if (GS.timeLeft <= 0) { clearInterval(timerInterval); handleDefeat('time'); }
       }, 1000);
   }
 
@@ -62,23 +59,13 @@
     GS.isProcessing = true; 
     if(timerInterval) clearInterval(timerInterval);
     if(window.AudioSys) { AudioSys.stopBGM(); AudioSys.play('win'); }
-
-    // --- QUEST HOOK ---
-    if(window.Quests) {
-        Quests.report('win_level'); // Day 1 & 5
-        Quests.report('kill_boss', GS.currentLevelId); // Day 7
-    }
-    // ------------------
-
     const reward = 20 + (GS.movesLeft * 2);
     if (window.economy && window.economy.addPrisma) window.economy.addPrisma(reward);
     if (window.StorageAPI?.setLevelUnlocked) StorageAPI.setLevelUnlocked(GS.currentLevelId + 1);
-
     const msgEl = document.getElementById("end-message");
     const btnNext = document.getElementById("btn-next-level");
     const btnRevive = document.getElementById("btn-revive");
     if(btnRevive) btnRevive.style.display = "none";
-
     if (msgEl) { msgEl.textContent = `VICTORY! +${reward} Prisma`; msgEl.className = "victory-title"; }
     if (btnNext) {
         const nextLevelExists = window.LEVELS && window.LEVELS.some(l => l.id === GS.currentLevelId + 1);
@@ -100,7 +87,6 @@
     defeatReason = reason || 'moves'; 
     if(timerInterval) clearInterval(timerInterval);
     if(window.AudioSys) { AudioSys.stopBGM(); AudioSys.play('lose'); }
-
     const msgEl = document.getElementById("end-message");
     if (msgEl) { msgEl.textContent = defeatReason === 'time' ? "OUT OF TIME" : "OUT OF MOVES"; msgEl.className = "defeat-title"; }
     document.getElementById("btn-next-level").style.display = "none";
@@ -164,7 +150,7 @@
 
   async function requestShuffle() {
       if (GS.isProcessing || GS.victoryTriggered) return;
-      if (GS.movesLeft < 1) { if(window.UI && UI.flashAlert) UI.flashAlert("NOT ENOUGH MOVES"); return; }
+      if (GS.movesLeft <= 1) { if(window.UI && UI.flashAlert) UI.flashAlert("NOT ENOUGH MOVES"); return; }
       if (window.confirm("Shuffle Board? Cost: 1 Move")) {
           GS.isProcessing = true; GS.movesLeft--;
           if (window.UI) UI.updateStats();
